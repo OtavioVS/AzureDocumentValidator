@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>AzureDocumentValidator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 600px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        img {
+            max-width: 100%;
+            margin-top: 15px;
+            display: none;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        pre {
+            background: #eee;
+            padding: 10px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Azure Document Validator</h2>
+
+    <input type="file" id="fileInput" accept="image/*" />
+    <br />
+
+    <button onclick="upload()">Upload Imagem</button>
+
+    <img id="preview" />
+
+    <button onclick="validate()" id="validateBtn" disabled>
+        Validar Documento
+    </button>
+
+    <pre id="result"></pre>
+</div>
+
+<script>
+    let uploadedBlobUrl = null;
+
+    async function upload() {
+        const fileInput = document.getElementById("fileInput");
+        const file = fileInput.files[0];
+
+        if (!file) {
+            alert("Selecione uma imagem.");
+            return;
+        }
+
+        // Preview local
+        const preview = document.getElementById("preview");
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await fetch("/uploadFileAzureBlob", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+        uploadedBlobUrl = data.blobUrl;
+
+        document.getElementById("result").textContent =
+            "Upload concluído:\n" + JSON.stringify(data, null, 2);
+
+        document.getElementById("validateBtn").disabled = false;
+    }
+
+async function validate() {
+    const response = await fetch("/validateDocumentAzure", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            blobUrl: uploadedBlobUrl
+        })
+    });
+
+    const data = await response.json();
+
+    document.getElementById("result").textContent =
+        "Resultado da Validação:\n" + JSON.stringify(data, null, 2);
+}
+
+</script>
+
+</body>
+</html>
